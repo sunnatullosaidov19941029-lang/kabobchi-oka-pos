@@ -38,8 +38,8 @@ class Taom {
 class SavdoTarixi {
   final String stol;
   final int summa;
-  final String sana; // YYYY-MM-DD
-  final String vaqt; // HH:MM
+  final String sana;
+  final String vaqt;
   final List<String> taomlar;
 
   SavdoTarixi({
@@ -80,7 +80,6 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
   List<Taom> menyu = [];
   List<SavdoTarixi> savdolar = [];
 
-  // Stollar ro'yxati va ularning savatchalari
   final List<String> stollar = [
     'Olib ketish',
     '1-stol',
@@ -106,7 +105,6 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
   Future<void> _malumotlarniYuklash() async {
     final prefs = await SharedPreferences.getInstance();
 
-    // Menyuni yuklash
     final String? menyuJson = prefs.getString('menyu_data');
     if (menyuJson != null) {
       final List decoded = jsonDecode(menyuJson);
@@ -114,7 +112,6 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
         menyu = decoded.map((e) => Taom.fromJson(e)).toList();
       });
     } else {
-      // Boshlang'ich standart menyu
       menyu = [
         Taom(id: '1', nomi: 'Shashlik (Qiyma)', narxi: 18000),
         Taom(id: '2', nomi: 'Shashlik (Jaz)', narxi: 22000),
@@ -127,7 +124,6 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
       _menyuniSaqlash();
     }
 
-    // Savdolar tarixini yuklash
     final String? savdoJson = prefs.getString('savdo_data');
     if (savdoJson != null) {
       final List decoded = jsonDecode(savdoJson);
@@ -149,7 +145,6 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
     await prefs.setString('savdo_data', encoded);
   }
 
-  // Buyurtmani yopish va hisobotga qo'shish
   void _buyurtmaniYopish() {
     final joriySavatcha = stolSavatchalari[tanlanganStol] ?? [];
     if (joriySavatcha.isEmpty) return;
@@ -225,14 +220,12 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
     );
   }
 
-  // 1-BO'LIM: KASSA VA STOLLAR
   Widget _kassaEkrani() {
     final joriySavatcha = stolSavatchalari[tanlanganStol] ?? [];
     int jamiSumma = joriySavatcha.fold(0, (sum, item) => sum + item.narxi);
 
     return Column(
       children: [
-        // Stollar paneli (gorizontal)
         Container(
           height: 55,
           color: Colors.grey.shade200,
@@ -269,12 +262,9 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
             },
           ),
         ),
-
-        // Asosiy Kassa qismi
         Expanded(
           child: Row(
             children: [
-              // Chap: Taomlar
               Expanded(
                 flex: 3,
                 child: GridView.builder(
@@ -319,8 +309,6 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
                   },
                 ),
               ),
-
-              // O'ng: Tanlangan stol savatchasi
               Expanded(
                 flex: 2,
                 child: Container(
@@ -329,3 +317,12 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
                   child: Column(
                     children: [
                       Text(
+                        tanlanganStol,
+                        style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.deepOrange),
+                      ),
+                      const Divider(),
+                      Expanded(
+                        child: ListView.builder(
