@@ -2,20 +2,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-void main() => runApp(const KabobchiOkaApp());
-
-class KabobchiOkaApp extends StatelessWidget {
-  const KabobchiOkaApp({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+void main() => runApp(MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Kabobchi Oka POS',
       theme: ThemeData(colorSchemeSeed: Colors.deepOrange, useMaterial3: true),
       home: const AsosiyOyna(),
-    );
-  }
-}
+    ));
 
 class AsosiyOyna extends StatefulWidget {
   const AsosiyOyna({super.key});
@@ -25,8 +16,7 @@ class AsosiyOyna extends StatefulWidget {
 
 class _AsosiyOynaState extends State<AsosiyOyna> {
   int _tab = 0;
-  List<Map<String, dynamic>> menyu = [];
-  List<Map<String, dynamic>> savdolar = [];
+  List<Map<String, dynamic>> menyu = [], savdolar = [];
   final stollar = ['Olib ketish', '1-stol', '2-stol', '3-stol', '4-stol', '5-stol', 'VIP-1'];
   String stol = '1-stol';
   Map<String, List<Map<String, dynamic>>> savat = {};
@@ -43,24 +33,19 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
   Future<void> _yuklash() async {
     final p = await SharedPreferences.getInstance();
     final m = p.getString('menyu');
-    if (m != null) {
-      menyu = List<Map<String, dynamic>>.from(jsonDecode(m));
-    } else {
-      menyu = [
-        {'nomi': 'Shashlik (Qiyma)', 'narxi': 18000},
-        {'nomi': 'Shashlik (Jaz)', 'narxi': 22000},
-        {'nomi': 'Osh (1 porsiya)', 'narxi': 35000},
-        {'nomi': 'Lag‘mon', 'narxi': 30000},
-        {'nomi': 'Somsa', 'narxi': 10000},
-        {'nomi': 'Choy', 'narxi': 5000},
-        {'nomi': 'Non', 'narxi': 4000},
-      ];
-      _saqlash();
-    }
+    menyu = m != null
+        ? List<Map<String, dynamic>>.from(jsonDecode(m))
+        : [
+            {'nomi': 'Shashlik (Qiyma)', 'narxi': 18000},
+            {'nomi': 'Shashlik (Jaz)', 'narxi': 22000},
+            {'nomi': 'Osh (1 porsiya)', 'narxi': 35000},
+            {'nomi': 'Lag‘mon', 'narxi': 30000},
+            {'nomi': 'Somsa', 'narxi': 10000},
+            {'nomi': 'Choy', 'narxi': 5000},
+            {'nomi': 'Non', 'narxi': 4000},
+          ];
     final s = p.getString('savdolar');
-    if (s != null) {
-      savdolar = List<Map<String, dynamic>>.from(jsonDecode(s));
-    }
+    if (s != null) savdolar = List<Map<String, dynamic>>.from(jsonDecode(s));
     setState(() {});
   }
 
@@ -236,3 +221,10 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
       child: Column(children: [
         Row(children: [
           Expanded(child: Card(color: Colors.green.shade50, child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [const Text('Bugungi'), Text('$kunSum so‘m', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 16))])))),
+          Expanded(child: Card(color: Colors.blue.shade50, child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [const Text('Shu oylik'), Text('$oySum so‘m', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue, fontSize: 16))])))),
+        ]),
+        const Divider(),
+        Expanded(
+          child: ListView.builder(
+            itemCount: savdolar.length,
+            itemBuilder: (_, i) => ListTile(
