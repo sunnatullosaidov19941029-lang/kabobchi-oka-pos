@@ -3,8 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-const String dbUrl = "https://firebaseio.com";
-
+const String _id = "kabobci-oka-1e2c5-default-rtdb";
+const String _host = "firebaseio.com";
+final String dbUrl = "https://$_id.$_host";
 
 void main() => runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(colorSchemeSeed: Colors.deepOrange, useMaterial3: true), home: const App()));
 
