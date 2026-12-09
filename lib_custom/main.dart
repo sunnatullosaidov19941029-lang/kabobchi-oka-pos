@@ -2,9 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
-  runApp(const KabobchiOkaApp());
-}
+void main() => runApp(const KabobchiOkaApp());
 
 class KabobchiOkaApp extends StatelessWidget {
   const KabobchiOkaApp({super.key});
@@ -14,103 +12,57 @@ class KabobchiOkaApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Kabobchi Oka POS',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepOrange),
-        useMaterial3: true,
-      ),
+      theme: ThemeData(colorSchemeSeed: Colors.deepOrange, useMaterial3: true),
       home: const AsosiyOyna(),
     );
   }
 }
 
 class Taom {
-  String id;
-  String nomi;
+  String id, nomi;
   int narxi;
-
   Taom({required this.id, required this.nomi, required this.narxi});
-
   Map<String, dynamic> toJson() => {'id': id, 'nomi': nomi, 'narxi': narxi};
-  factory Taom.fromJson(Map<String, dynamic> json) =>
-      Taom(id: json['id'], nomi: json['nomi'], narxi: json['narxi']);
+  factory Taom.fromJson(Map<String, dynamic> j) => Taom(id: j['id'], nomi: j['nomi'], narxi: j['narxi']);
 }
 
-class SavdoTarixi {
-  final String stol;
+class Savdo {
+  final String stol, sana, vaqt;
   final int summa;
-  final String sana;
-  final String vaqt;
   final List<String> taomlar;
-
-  SavdoTarixi({
-    required this.stol,
-    required this.summa,
-    required this.sana,
-    required this.vaqt,
-    required this.taomlar,
-  });
-
-  Map<String, dynamic> toJson() => {
-        'stol': stol,
-        'summa': summa,
-        'sana': sana,
-        'vaqt': vaqt,
-        'taomlar': taomlar,
-      };
-
-  factory SavdoTarixi.fromJson(Map<String, dynamic> json) => SavdoTarixi(
-        stol: json['stol'],
-        summa: json['summa'],
-        sana: json['sana'],
-        vaqt: json['vaqt'],
-        taomlar: List<String>.from(json['taomlar']),
-      );
+  Savdo({required this.stol, required this.summa, required this.sana, required this.vaqt, required this.taomlar});
+  Map<String, dynamic> toJson() => {'stol': stol, 'summa': summa, 'sana': sana, 'vaqt': vaqt, 'taomlar': taomlar};
+  factory Savdo.fromJson(Map<String, dynamic> j) => Savdo(stol: j['stol'], summa: j['summa'], sana: j['sana'], vaqt: j['vaqt'], taomlar: List<String>.from(j['taomlar']));
 }
 
 class AsosiyOyna extends StatefulWidget {
   const AsosiyOyna({super.key});
-
   @override
   State<AsosiyOyna> createState() => _AsosiyOynaState();
 }
 
 class _AsosiyOynaState extends State<AsosiyOyna> {
-  int _tanlanganBolim = 0;
-
+  int _index = 0;
   List<Taom> menyu = [];
-  List<SavdoTarixi> savdolar = [];
-
-  final List<String> stollar = [
-    'Olib ketish',
-    '1-stol',
-    '2-stol',
-    '3-stol',
-    '4-stol',
-    '5-stol',
-    '6-stol',
-    'VIP-1',
-  ];
+  List<Savdo> savdolar = [];
+  final stollar = ['Olib ketish', '1-stol', '2-stol', '3-stol', '4-stol', '5-stol', 'VIP-1'];
   String tanlanganStol = '1-stol';
-  Map<String, List<Taom>> stolSavatchalari = {};
+  Map<String, List<Taom>> savatchalar = {};
 
   @override
   void initState() {
     super.initState();
     for (var s in stollar) {
-      stolSavatchalari[s] = [];
+      savatchalar[s] = [];
     }
-    _malumotlarniYuklash();
+    _yuklash();
   }
 
-  Future<void> _malumotlarniYuklash() async {
-    final prefs = await SharedPreferences.getInstance();
-
-    final String? menyuJson = prefs.getString('menyu_data');
-    if (menyuJson != null) {
-      final List decoded = jsonDecode(menyuJson);
-      setState(() {
-        menyu = decoded.map((e) => Taom.fromJson(e)).toList();
-      });
+  Future<void> _yuklash() async {
+    final p = await SharedPreferences.getInstance();
+    final m = p.getString('menyu');
+    if (m != null) {
+      menyu = (jsonDecode(m) as List).map((e) => Taom.fromJson(e)).toList();
     } else {
       menyu = [
         Taom(id: '1', nomi: 'Shashlik (Qiyma)', narxi: 18000),
@@ -121,145 +73,81 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
         Taom(id: '6', nomi: 'Choy', narxi: 5000),
         Taom(id: '7', nomi: 'Non', narxi: 4000),
       ];
-      _menyuniSaqlash();
+      _saqlashMenyu();
     }
-
-    final String? savdoJson = prefs.getString('savdo_data');
-    if (savdoJson != null) {
-      final List decoded = jsonDecode(savdoJson);
-      setState(() {
-        savdolar = decoded.map((e) => SavdoTarixi.fromJson(e)).toList();
-      });
+    final s = p.getString('savdolar');
+    if (s != null) {
+      savdolar = (jsonDecode(s) as List).map((e) => Savdo.fromJson(e)).toList();
     }
+    setState(() {});
   }
 
-  Future<void> _menyuniSaqlash() async {
-    final prefs = await SharedPreferences.getInstance();
-    final String encoded = jsonEncode(menyu.map((e) => e.toJson()).toList());
-    await prefs.setString('menyu_data', encoded);
+  Future<void> _saqlashMenyu() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('menyu', jsonEncode(menyu.map((e) => e.toJson()).toList()));
   }
 
-  Future<void> _savdolarniSaqlash() async {
-    final prefs = await SharedPreferences.getInstance();
-    final String encoded = jsonEncode(savdolar.map((e) => e.toJson()).toList());
-    await prefs.setString('savdo_data', encoded);
+  Future<void> _saqlashSavdo() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('savdolar', jsonEncode(savdolar.map((e) => e.toJson()).toList()));
   }
 
-  void _buyurtmaniYopish() {
-    final joriySavatcha = stolSavatchalari[tanlanganStol] ?? [];
-    if (joriySavatcha.isEmpty) return;
-
-    int jami = joriySavatcha.fold(0, (sum, item) => sum + item.narxi);
+  void _yopish() {
+    final list = savatchalar[tanlanganStol] ?? [];
+    if (list.isEmpty) return;
+    int jami = list.fold(0, (sum, item) => sum + item.narxi);
     final now = DateTime.now();
-    String sana =
-        "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
-    String vaqt =
-        "${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}";
+    String sana = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+    String vaqt = "${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}";
 
     setState(() {
-      savdolar.insert(
-        0,
-        SavdoTarixi(
-          stol: tanlanganStol,
-          summa: jami,
-          sana: sana,
-          vaqt: vaqt,
-          taomlar: joriySavatcha.map((e) => e.nomi).toList(),
-        ),
-      );
-      stolSavatchalari[tanlanganStol] = [];
+      savdolar.insert(0, Savdo(stol: tanlanganStol, summa: jami, sana: sana, vaqt: vaqt, taomlar: list.map((e) => e.nomi).toList()));
+      savatchalar[tanlanganStol] = [];
     });
-
-    _savdolarniSaqlash();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: Colors.green,
-        content: Text('$tanlanganStol yopildi! Summa: $jami so‘m'),
-      ),
-    );
+    _saqlashSavdo();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.green, content: Text('$tanlanganStol yopildi: $jami so‘m')));
   }
 
   @override
   Widget build(BuildContext context) {
-    final bolimlar = [
-      _kassaEkrani(),
-      _menyuBoshqaruviEkrani(),
-      _hisobotEkrani(),
-    ];
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Kabobchi Oka POS',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.deepOrange.shade100,
-      ),
-      body: bolimlar[_tanlanganBolim],
+      appBar: AppBar(title: const Text('Kabobchi Oka POS', style: TextStyle(fontWeight: FontWeight.bold)), backgroundColor: Colors.deepOrange.shade100),
+      body: [_kassa(), _menyuOyna(), _hisobotOyna()][_index],
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _tanlanganBolim,
-        onDestinationSelected: (index) {
-          setState(() {
-            _tanlanganBolim = index;
-          });
-        },
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.point_of_sale),
-            label: 'Kassa & Stollar',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.restaurant_menu),
-            label: 'Menyu',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bar_chart),
-            label: 'Hisobotlar',
-          ),
+          NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Kassa'),
+          NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'Menyu'),
+          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Hisobot'),
         ],
       ),
     );
   }
 
-  Widget _kassaEkrani() {
-    final joriySavatcha = stolSavatchalari[tanlanganStol] ?? [];
-    int jamiSumma = joriySavatcha.fold(0, (sum, item) => sum + item.narxi);
-
+  Widget _kassa() {
+    final list = savatchalar[tanlanganStol] ?? [];
+    int jami = list.fold(0, (sum, i) => sum + i.narxi);
     return Column(
       children: [
-        Container(
-          height: 55,
-          color: Colors.grey.shade200,
-          child: ListView.builder(
+        SizedBox(
+          height: 52,
+          child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            itemCount: stollar.length,
-            itemBuilder: (context, index) {
-              final stol = stollar[index];
-              final bandmi = (stolSavatchalari[stol] ?? []).isNotEmpty;
-              final tanlanganmi = stol == tanlanganStol;
-
+            children: stollar.map((s) {
+              final band = (savatchalar[s] ?? []).isNotEmpty;
+              final sel = s == tanlanganStol;
               return Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: ChoiceChip(
-                  label: Text(
-                    bandmi ? '$stol ●' : stol,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: tanlanganmi
-                          ? Colors.white
-                          : (bandmi ? Colors.red : Colors.black),
-                    ),
-                  ),
-                  selected: tanlanganmi,
+                  label: Text(band ? '$s ●' : s, style: TextStyle(color: sel ? Colors.white : (band ? Colors.red : Colors.black), fontWeight: FontWeight.bold)),
+                  selected: sel,
                   selectedColor: Colors.deepOrange,
-                  onSelected: (_) {
-                    setState(() {
-                      tanlanganStol = stol;
-                    });
-                  },
+                  onSelected: (_) => setState(() => tanlanganStol = s),
                 ),
               );
-            },
+            }).toList(),
           ),
         ),
         Expanded(
@@ -269,40 +157,17 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
                 flex: 3,
                 child: GridView.builder(
                   padding: const EdgeInsets.all(8),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 1.35,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                  ),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: 1.4, crossAxisSpacing: 8, mainAxisSpacing: 8),
                   itemCount: menyu.length,
-                  itemBuilder: (context, index) {
-                    final taom = menyu[index];
+                  itemBuilder: (_, i) {
+                    final t = menyu[i];
                     return ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.all(6),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          stolSavatchalari[tanlanganStol]!.add(taom);
-                        });
-                      },
+                      onPressed: () => setState(() => savatchalar[tanlanganStol]!.add(t)),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            taom.nomi,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 14, fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 4),
-                          Text('${taom.narxi} so‘m',
-                              style: const TextStyle(fontSize: 12)),
+                          Text(t.nomi, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          Text('${t.narxi} so‘m', style: const TextStyle(fontSize: 12)),
                         ],
                       ),
                     );
@@ -316,13 +181,69 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
                   padding: const EdgeInsets.all(8),
                   child: Column(
                     children: [
-                      Text(
-                        tanlanganStol,
-                        style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.deepOrange),
-                      ),
+                      Text(tanlanganStol, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.deepOrange)),
                       const Divider(),
                       Expanded(
                         child: ListView.builder(
+                          itemCount: list.length,
+                          itemBuilder: (_, i) => Row(
+                            children: [
+                              Expanded(child: Text(list[i].nomi, style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis)),
+                              IconButton(
+                                icon: const Icon(Icons.remove_circle, size: 18, color: Colors.red),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                onPressed: () => setState(() => savatchalar[tanlanganStol]!.removeAt(i)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Divider(),
+                      Text('Jami:\n$jami so‘m', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+                      const SizedBox(height: 6),
+                      SizedBox(width: double.infinity, child: FilledButton(onPressed: list.isEmpty ? null : _yopish, child: const Text('YOPISH'))),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _menyuOyna() {
+    return Scaffold(
+      body: ListView.builder(
+        itemCount: menyu.length,
+        itemBuilder: (_, i) {
+          final t = menyu[i];
+          return ListTile(
+            title: Text(t.nomi, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('${t.narxi} so‘m'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _dialog(taom: t, idx: i)),
+                IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () { setState(() => menyu.removeAt(i)); _saqlashMenyu(); }),
+              ],
+            ),
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => _dialog(), icon: const Icon(Icons.add), label: const Text('Qo‘shish')),
+    );
+  }
+
+  void _dialog({Taom? taom, int? idx}) {
+    final nomC = TextEditingController(text: taom?.nomi ?? '');
+    final narxC = TextEditingController(text: taom?.narxi.toString() ?? '');
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(taom == null ? 'Yangi taom' : 'Tahrirlash'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
