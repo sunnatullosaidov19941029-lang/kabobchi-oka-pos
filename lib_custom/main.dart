@@ -6,7 +6,6 @@ void main() => runApp(const KabobchiOkaApp());
 
 class KabobchiOkaApp extends StatelessWidget {
   const KabobchiOkaApp({super.key});
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -18,23 +17,6 @@ class KabobchiOkaApp extends StatelessWidget {
   }
 }
 
-class Taom {
-  String id, nomi;
-  int narxi;
-  Taom({required this.id, required this.nomi, required this.narxi});
-  Map<String, dynamic> toJson() => {'id': id, 'nomi': nomi, 'narxi': narxi};
-  factory Taom.fromJson(Map<String, dynamic> j) => Taom(id: j['id'], nomi: j['nomi'], narxi: j['narxi']);
-}
-
-class Savdo {
-  final String stol, sana, vaqt;
-  final int summa;
-  final List<String> taomlar;
-  Savdo({required this.stol, required this.summa, required this.sana, required this.vaqt, required this.taomlar});
-  Map<String, dynamic> toJson() => {'stol': stol, 'summa': summa, 'sana': sana, 'vaqt': vaqt, 'taomlar': taomlar};
-  factory Savdo.fromJson(Map<String, dynamic> j) => Savdo(stol: j['stol'], summa: j['summa'], sana: j['sana'], vaqt: j['vaqt'], taomlar: List<String>.from(j['taomlar']));
-}
-
 class AsosiyOyna extends StatefulWidget {
   const AsosiyOyna({super.key});
   @override
@@ -42,18 +24,18 @@ class AsosiyOyna extends StatefulWidget {
 }
 
 class _AsosiyOynaState extends State<AsosiyOyna> {
-  int _index = 0;
-  List<Taom> menyu = [];
-  List<Savdo> savdolar = [];
+  int _tab = 0;
+  List<Map<String, dynamic>> menyu = [];
+  List<Map<String, dynamic>> savdolar = [];
   final stollar = ['Olib ketish', '1-stol', '2-stol', '3-stol', '4-stol', '5-stol', 'VIP-1'];
-  String tanlanganStol = '1-stol';
-  Map<String, List<Taom>> savatchalar = {};
+  String stol = '1-stol';
+  Map<String, List<Map<String, dynamic>>> savat = {};
 
   @override
   void initState() {
     super.initState();
     for (var s in stollar) {
-      savatchalar[s] = [];
+      savat[s] = [];
     }
     _yuklash();
   }
@@ -62,60 +44,55 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
     final p = await SharedPreferences.getInstance();
     final m = p.getString('menyu');
     if (m != null) {
-      menyu = (jsonDecode(m) as List).map((e) => Taom.fromJson(e)).toList();
+      menyu = List<Map<String, dynamic>>.from(jsonDecode(m));
     } else {
       menyu = [
-        Taom(id: '1', nomi: 'Shashlik (Qiyma)', narxi: 18000),
-        Taom(id: '2', nomi: 'Shashlik (Jaz)', narxi: 22000),
-        Taom(id: '3', nomi: 'Osh (1 porsiya)', narxi: 35000),
-        Taom(id: '4', nomi: 'Lag‘mon', narxi: 30000),
-        Taom(id: '5', nomi: 'Somsa', narxi: 10000),
-        Taom(id: '6', nomi: 'Choy', narxi: 5000),
-        Taom(id: '7', nomi: 'Non', narxi: 4000),
+        {'nomi': 'Shashlik (Qiyma)', 'narxi': 18000},
+        {'nomi': 'Shashlik (Jaz)', 'narxi': 22000},
+        {'nomi': 'Osh (1 porsiya)', 'narxi': 35000},
+        {'nomi': 'Lag‘mon', 'narxi': 30000},
+        {'nomi': 'Somsa', 'narxi': 10000},
+        {'nomi': 'Choy', 'narxi': 5000},
+        {'nomi': 'Non', 'narxi': 4000},
       ];
-      _saqlashMenyu();
+      _saqlash();
     }
     final s = p.getString('savdolar');
     if (s != null) {
-      savdolar = (jsonDecode(s) as List).map((e) => Savdo.fromJson(e)).toList();
+      savdolar = List<Map<String, dynamic>>.from(jsonDecode(s));
     }
     setState(() {});
   }
 
-  Future<void> _saqlashMenyu() async {
+  Future<void> _saqlash() async {
     final p = await SharedPreferences.getInstance();
-    await p.setString('menyu', jsonEncode(menyu.map((e) => e.toJson()).toList()));
-  }
-
-  Future<void> _saqlashSavdo() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setString('savdolar', jsonEncode(savdolar.map((e) => e.toJson()).toList()));
+    await p.setString('menyu', jsonEncode(menyu));
+    await p.setString('savdolar', jsonEncode(savdolar));
   }
 
   void _yopish() {
-    final list = savatchalar[tanlanganStol] ?? [];
+    final list = savat[stol]!;
     if (list.isEmpty) return;
-    int jami = list.fold(0, (sum, item) => sum + item.narxi);
-    final now = DateTime.now();
-    String sana = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
-    String vaqt = "${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}";
-
+    int jami = list.fold(0, (a, b) => a + (b['narxi'] as int));
+    final n = DateTime.now();
+    String sana = "${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}";
+    String vaqt = "${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}";
     setState(() {
-      savdolar.insert(0, Savdo(stol: tanlanganStol, summa: jami, sana: sana, vaqt: vaqt, taomlar: list.map((e) => e.nomi).toList()));
-      savatchalar[tanlanganStol] = [];
+      savdolar.insert(0, {'stol': stol, 'summa': jami, 'sana': sana, 'vaqt': vaqt, 'taomlar': list.map((e) => e['nomi']).join(', ')});
+      savat[stol] = [];
     });
-    _saqlashSavdo();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.green, content: Text('$tanlanganStol yopildi: $jami so‘m')));
+    _saqlash();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.green, content: Text('$stol yopildi: $jami so‘m')));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Kabobchi Oka POS', style: TextStyle(fontWeight: FontWeight.bold)), backgroundColor: Colors.deepOrange.shade100),
-      body: [_kassa(), _menyuOyna(), _hisobotOyna()][_index],
+      body: [_kassa(), _menyuOyna(), _hisobotOyna()][_tab],
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Kassa'),
           NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'Menyu'),
@@ -126,124 +103,136 @@ class _AsosiyOynaState extends State<AsosiyOyna> {
   }
 
   Widget _kassa() {
-    final list = savatchalar[tanlanganStol] ?? [];
-    int jami = list.fold(0, (sum, i) => sum + i.narxi);
-    return Column(
-      children: [
-        SizedBox(
-          height: 52,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            children: stollar.map((s) {
-              final band = (savatchalar[s] ?? []).isNotEmpty;
-              final sel = s == tanlanganStol;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(band ? '$s ●' : s, style: TextStyle(color: sel ? Colors.white : (band ? Colors.red : Colors.black), fontWeight: FontWeight.bold)),
-                  selected: sel,
-                  selectedColor: Colors.deepOrange,
-                  onSelected: (_) => setState(() => tanlanganStol = s),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        Expanded(
-          child: Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: GridView.builder(
-                  padding: const EdgeInsets.all(8),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: 1.4, crossAxisSpacing: 8, mainAxisSpacing: 8),
-                  itemCount: menyu.length,
-                  itemBuilder: (_, i) {
-                    final t = menyu[i];
-                    return ElevatedButton(
-                      onPressed: () => setState(() => savatchalar[tanlanganStol]!.add(t)),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(t.nomi, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          Text('${t.narxi} so‘m', style: const TextStyle(fontSize: 12)),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+    final list = savat[stol]!;
+    int jami = list.fold(0, (a, b) => a + (b['narxi'] as int));
+    return Column(children: [
+      SizedBox(
+        height: 50,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          children: stollar.map((s) {
+            final band = savat[s]!.isNotEmpty;
+            return Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ChoiceChip(
+                label: Text(band ? '$s ●' : s, style: TextStyle(color: s == stol ? Colors.white : (band ? Colors.red : Colors.black), fontWeight: FontWeight.bold)),
+                selected: s == stol,
+                selectedColor: Colors.deepOrange,
+                onSelected: (_) => setState(() => stol = s),
               ),
-              Expanded(
-                flex: 2,
-                child: Container(
-                  color: Colors.grey.shade100,
-                  padding: const EdgeInsets.all(8),
-                  child: Column(
-                    children: [
-                      Text(tanlanganStol, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.deepOrange)),
-                      const Divider(),
-                      Expanded(
-                        child: ListView.builder(
-                          itemCount: list.length,
-                          itemBuilder: (_, i) => Row(
-                            children: [
-                              Expanded(child: Text(list[i].nomi, style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis)),
-                              IconButton(
-                                icon: const Icon(Icons.remove_circle, size: 18, color: Colors.red),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                onPressed: () => setState(() => savatchalar[tanlanganStol]!.removeAt(i)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const Divider(),
-                      Text('Jami:\n$jami so‘m', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
-                      const SizedBox(height: 6),
-                      SizedBox(width: double.infinity, child: FilledButton(onPressed: list.isEmpty ? null : _yopish, child: const Text('YOPISH'))),
-                    ],
+            );
+          }).toList(),
+        ),
+      ),
+      Expanded(
+        child: Row(children: [
+          Expanded(
+            flex: 3,
+            child: GridView.builder(
+              padding: const EdgeInsets.all(8),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: 1.4, crossAxisSpacing: 8, mainAxisSpacing: 8),
+              itemCount: menyu.length,
+              itemBuilder: (_, i) => ElevatedButton(
+                onPressed: () => setState(() => savat[stol]!.add(menyu[i])),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(menyu[i]['nomi'], textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  Text('${menyu[i]['narxi']} so‘m', style: const TextStyle(fontSize: 12)),
+                ]),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Container(
+              color: Colors.grey.shade100,
+              padding: const EdgeInsets.all(8),
+              child: Column(children: [
+                Text(stol, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.deepOrange)),
+                const Divider(),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: list.length,
+                    itemBuilder: (_, i) => Row(children: [
+                      Expanded(child: Text(list[i]['nomi'], style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis)),
+                      IconButton(icon: const Icon(Icons.remove_circle, size: 18, color: Colors.red), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: () => setState(() => savat[stol]!.removeAt(i))),
+                    ]),
                   ),
                 ),
-              ),
-            ],
+                const Divider(),
+                Text('Jami:\n$jami so‘m', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+                const SizedBox(height: 6),
+                SizedBox(width: double.infinity, child: FilledButton(onPressed: list.isEmpty ? null : _yopish, child: const Text('YOPISH'))),
+              ]),
+            ),
           ),
-        ),
-      ],
-    );
+        ]),
+      ),
+    ]);
   }
 
   Widget _menyuOyna() {
     return Scaffold(
       body: ListView.builder(
         itemCount: menyu.length,
-        itemBuilder: (_, i) {
-          final t = menyu[i];
-          return ListTile(
-            title: Text(t.nomi, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('${t.narxi} so‘m'),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _dialog(taom: t, idx: i)),
-                IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () { setState(() => menyu.removeAt(i)); _saqlashMenyu(); }),
-              ],
-            ),
-          );
-        },
+        itemBuilder: (_, i) => ListTile(
+          title: Text(menyu[i]['nomi'], style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: Text('${menyu[i]['narxi']} so‘m'),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _dialog(idx: i)),
+            IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () { setState(() => menyu.removeAt(i)); _saqlash(); }),
+          ]),
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => _dialog(), icon: const Icon(Icons.add), label: const Text('Qo‘shish')),
     );
   }
 
-  void _dialog({Taom? taom, int? idx}) {
-    final nomC = TextEditingController(text: taom?.nomi ?? '');
-    final narxC = TextEditingController(text: taom?.narxi.toString() ?? '');
+  void _dialog({int? idx}) {
+    final nomC = TextEditingController(text: idx != null ? menyu[idx]['nomi'] : '');
+    final narxC = TextEditingController(text: idx != null ? menyu[idx]['narxi'].toString() : '');
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text(taom == null ? 'Yangi taom' : 'Tahrirlash'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        title: Text(idx == null ? 'Yangi taom' : 'Tahrirlash'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: nomC, decoration: const InputDecoration(labelText: 'Nomi')),
+          TextField(controller: narxC, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Narxi')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Bekor')),
+          FilledButton(
+            onPressed: () {
+              final n = nomC.text.trim();
+              final p = int.tryParse(narxC.text.trim()) ?? 0;
+              if (n.isNotEmpty && p > 0) {
+                setState(() {
+                  if (idx == null) {
+                    menyu.add({'nomi': n, 'narxi': p});
+                  } else {
+                    menyu[idx] = {'nomi': n, 'narxi': p};
+                  }
+                });
+                _saqlash();
+                Navigator.pop(context);
+              }
+            },
+            child: const Text('Saqlash'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _hisobotOyna() {
+    final n = DateTime.now();
+    String bugun = "${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}";
+    String oy = "${n.year}-${n.month.toString().padLeft(2, '0')}";
+    int kunSum = savdolar.where((s) => s['sana'] == bugun).fold(0, (a, b) => a + (b['summa'] as int));
+    int oySum = savdolar.where((s) => (s['sana'] as String).startsWith(oy)).fold(0, (a, b) => a + (b['summa'] as int));
+
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(children: [
+        Row(children: [
+          Expanded(child: Card(color: Colors.green.shade50, child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [const Text('Bugungi'), Text('$kunSum so‘m', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 16))])))),
