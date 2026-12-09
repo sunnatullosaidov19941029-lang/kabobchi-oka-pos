@@ -1,4 +1,4 @@
-name: Build Kabobchi Oka POS APK
+name: Build Kabobchi Oka Online POS
 on: [push]
 jobs:
   build:
@@ -11,11 +11,10 @@ jobs:
       - name: Create Flutter Project
         run: |
           flutter create . --project-name kabobchi_oka_pos
-          flutter pub add shared_preferences
+          flutter pub add http
           cp lib_custom/main.dart lib/main.dart
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: kabobchi-oka-pos-apk
+          name: kabobchi-oka-online-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-          
